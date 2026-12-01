@@ -1,0 +1,4 @@
+# What main.ts writes when it runs locally (MAKEFUN_OUTPUT_DIR). The grader rebuilds all of it
+# from the repository, so it is never committed.
+out/
+node_modules/
