@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar: protocols with no token, ranked by what one would be worth</title>
+<meta name="description" content="A token launch radar: every protocol that records no token, ranked by the market cap a token would command, with a farm plan for each.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-opacity=".3"></circle>
+        <circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" stroke-opacity=".3"></circle>
+        <circle cx="16" cy="16" r="4" fill="none" stroke="currentColor" stroke-opacity=".3"></circle>
+        <path d="M16 16 28.4 9.3A14 14 0 0 0 22.7 3.6Z" fill="currentColor" fill-opacity=".28"></path>
+        <circle cx="22.5" cy="21" r="2.3" class="blip"></circle>
+      </svg>
+      Token Radar <small id="model-tag"></small>
+    </div>
+    <div class="meta" id="top-meta"></div>
+    <nav class="tabs" id="tabs" aria-label="Views"></nav>
+  </div>
+</header>
+<main class="wrap" id="app" aria-busy="true"></main>
+
+<!-- The method, as prose. app.js shows it in the Method view and fills in what the snapshot counts. -->
+<section class="prose" id="method-copy" hidden>
+  <h1>Method</h1>
+  <p>Everything on this page is computed by <code>main.ts</code> from one sealed snapshot: <span data-n="protocols"></span> protocols with at least $5M of TVL, fetched from DefiLlama's protocol index on <span data-n="as_of"></span>. No protocol is named in the code. The same functions score every row, and two runs on one snapshot write the same bytes.</p>
+
+  <h2>1. What is ranked, and what is set aside</h2>
+  <ul>
+    <li><b>Tokens trading (<span data-n="token_trading"></span>).</b> DefiLlama gives these a CoinGecko id or a symbol. Their value is the market's, so they are never ranked: they are the comparison set.</li>
+    <li><b>Watchlist (<span data-n="watchlist"></span>).</b> The house's floor: at least $50M of TVL, no token on record, not a wrapped, staked or bridged product. Always ranked.</li>
+    <li><b>Off list (<span data-n="offlist"></span>).</b> Above the same floor and on no exclusion the snapshot can show, yet not on the house's list: DefiLlama records a parent protocol for each. Ranked on its own record, and flagged on its row.</li>
+    <li><b>Early (<span data-n="early"></span>).</b> Below the floor, records no token, passes the house's name-and-category rule, and no other protocol of its brand records a token.</li>
+    <li><b>Set aside (<span data-n="aside"></span>).</b> <span data-n="aside_house_rule"></span> fail the house's rule (a bridge, liquid staking or CEX category, a version marker, a wrapped or staked product, an exchange's name). <span data-n="aside_brand_token"></span> belong to a brand whose token already trades, such as one chain's deployment of a protocol that has one.</li>
+  </ul>
+  <p class="why">A brand is the first word of a protocol's name. A watchlist protocol whose brand has a token on record stays ranked, because the list is the floor, and is flagged on its row.</p>
+
+  <h2>2. Implied value: what a token would be worth</h2>
+  <p>A token's value has been observed only for protocols that issued one. So a protocol with none is valued the way the market values its peers: per dollar of TVL.</p>
+  <div class="formula">peers     = the <span data-n="priced_peers"></span> token-bearing protocols with a market cap above zero
+group     = same category (3 or more peers), else same sector (3 or more), else every peer
+multiple  = median of the group's market cap ÷ TVL
+growth    = 1 + (clamp(change_7d, −50%, +50%) ÷ 100) × 0.5
+maturity  = 0.80 + (min(age_days, 1095) ÷ 1095) × 0.40
+<b>implied   = TVL × multiple × growth × maturity</b>
+range     = the same product on the group's 25th and 75th percentile multiples</div>
+  <p><b>The peer multiple.</b> The median is what a typical token of the group is worth per dollar locked, and it shrugs off the outliers on either side (one peer trades at 400× TVL, another at 0.01×). The fallback chain keeps every category comparable: Risk Curators has a single token-bearing member, so its protocols take the median of their wider sector, Yield &amp; management.</p>
+  <p><b>Growth.</b> The snapshot carries no user count and no transaction count. Its one activity signal is the seven-day change in TVL, so that moves the value by half a per cent per per cent, and no further than ±25%.</p>
+  <p><b>Maturity.</b> A protocol that has held its TVL for years with no token has a longer record than one listed a month ago. The multiplier rises from 0.80 on its first day to 1.20 after three years; an unknown listing date counts as 1.00.</p>
+  <p class="why">The range is the middle half of the group, not a confidence interval: it says how widely the peers' tokens are priced, and nothing about whether a token comes.</p>
+
+  <h2>3. What the model does not do</h2>
+  <ul>
+    <li><b>No chain adjustment.</b> It was tested. Multiples by chain, adjusted for category, are noise at this sample size (Ethereum 1.00×, Solana 0.80×, Fantom 2.25× on 15 peers), so none is applied.</li>
+    <li><b>Market cap, not fully diluted value.</b> The snapshot records market caps alone, so that is the basis.</li>
+    <li><b>No prediction.</b> An implied value is a claim about a market cap if the protocol's record stayed as it is. It is not a probability, a date or advice.</li>
+    <li><b>DefiLlama's record is not proof.</b> A protocol here records no token; it may still have one the record does not carry.</li>
+  </ul>
+
+  <h2>4. The comparison groups</h2>
+  <p>Each category on the board, the group its protocols take their multiple from, and how that group's peers are priced.</p>
+  <div id="group-table"></div>
+
+  <h2>5. Farm plans</h2>
+  <p>Each plan is five steps of real interaction with the protocol, derived from its own record and never from a list of names:</p>
+  <ul>
+    <li><b>What to do</b> comes from the category. Each category maps to a playbook with two interactions: for a lending market, supply and then borrow; for a DEX, swap and then add liquidity; for a vault, deposit and then deposit again elsewhere.</li>
+    <li><b>Where</b> is the first chain DefiLlama names for the protocol.</li>
+    <li><b>How much</b> scales with TVL: $100 below $50M, $150 to $250 up to $250M, $500 to $1B, $1,000 above.</li>
+    <li><b>How long</b> scales with it too: 8 weeks below $50M, rising to 16 above $1B.</li>
+    <li><b>Fees</b> are assumed per transaction by chain, since the snapshot has none: $3 on Ethereum, $1 on Tron, $0.50 on Bitcoin, $0.02 on Solana and $0.10 everywhere else.</li>
+  </ul>
+  <p class="why">The capital comes back on exit; only the fees are spent. Nothing here promises an airdrop: a protocol may never issue a token.</p>
+
+  <h2>6. The page checks the model</h2>
+  <p>This page recomputes every row from its inputs with the same arithmetic, and compares the result with the value <code>board.json</code> carries: <b data-n="check"></b> rows agree. The board table can be sorted by any column and filtered by text, category, chain, scope and size; the detail view of every protocol shows the build-up of its value, its comparison group and its farm plan.</p>
+</section>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
